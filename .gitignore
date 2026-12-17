@@ -1,0 +1,31 @@
+application/config/local.php
+application/logs/*.php
+application/cache/*
+uploads/*/
+.idea/
+!application/logs/index.html
+!application/cache/index.html
+
+# 개인 메모 (저장소에 올리지 않음)
+작업메모_내일할일.md
+
+# 파이썬/노드 부산물
+__pycache__/
+*.pyc
+node_modules/
+tools/.og-fonts/
+tools/tarot_src/
+
+# 에디터·OS·도구
+.vscode/
+.claude/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 백업·임시·덤프 파일
+*.bak
+*.tmp
+*.swp
+*.log
+*.sql.gz

@@ -1,0 +1,84 @@
+# ivyro.net (Apache) 용 설정
+AddDefaultCharset UTF-8
+AddType font/woff2 .woff2
+AddType application/manifest+json .webmanifest
+AddType image/svg+xml .svg
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# www 로 들어오면 www 없는 주소로 통일 (SNS 로그인 콜백 주소, 검색엔진 중복 색인 방지). https 로도 한 번에 전환
+RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+
+# 평문(http)으로 들어온 요청은 https 로 강제 전환 (리버스 프록시 환경 포함)
+RewriteCond %{HTTPS} off
+RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# 웹훅 인증 헤더(Authorization)를 PHP 로 전달 (CGI/FastCGI 환경)
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+# 내부 폴더 직접 접근 차단
+RewriteRule ^(system|application|sql|tools)(/|$) - [F,L]
+
+# 이 사이트에 없는 워드프레스·관리 도구 탐색 요청은 PHP 를 거치지 않고 바로 막음 (방문 통계에도 안 잡힘)
+# wp- 로 시작하는 주소 전체가 아니라 워드프레스가 실제로 쓰는 경로만 지정
+RewriteRule ^(wp-admin|wp-includes|wp-content|wp-json|wordpress|wp)(/|$) - [F,L,NC]
+RewriteRule ^wp-[a-z0-9_-]+\.php$ - [F,L,NC]
+RewriteRule ^(xmlrpc|readme|license|phpinfo|info|shell|eval|cmd)\.php$ - [F,L,NC]
+RewriteRule ^(phpmyadmin|pma|myadmin|cgi-bin|boaform|actuator|vendor)(/|$) - [F,L,NC]
+# 사이트 진입점(index.php) 말고 루트에 .php 를 직접 요청하는 건 모두 탐색 요청
+RewriteRule ^(?!index\.php$)[^/]+\.php$ - [F,L,NC]
+# 없앤 레시피 메뉴(/recipe …)는 410 (검색엔진이 색인에서 빼도록)
+RewriteRule ^recipe(/|$) - [G,L,NC]
+# 쓰지 않는 서비스 워커 요청은 410 (다시 요청하지 말라는 뜻)
+RewriteRule ^(serviceworker|sw|service-worker|firebase-messaging-sw)\.js$ - [G,L,NC]
+
+# 파일/폴더가 아니면 CodeIgniter 로
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ index.php/$1 [L]
+</IfModule>
+
+# 숨김 파일, 설정 파일 차단
+<FilesMatch "^\.|(\.sql|\.md|\.bak|\.log|\.sample\.php)$">
+<IfModule mod_authz_core.c>
+Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+Order allow,deny
+Deny from all
+</IfModule>
+</FilesMatch>
+
+<IfModule mod_headers.c>
+# 서버 정보 노출 줄이기 (Server 헤더는 호스팅 설정에 따라 지워지지 않을 수 있음)
+Header always unset Server
+Header always unset X-Powered-By
+Header always set X-Content-Type-Options "nosniff"
+Header always set X-Frame-Options "SAMEORIGIN"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+# https 로만 접속하도록 브라우저에 기억시킴 (위의 리다이렉트와 한 세트)
+Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+</IfModule>
+
+<IfModule mod_deflate.c>
+AddOutputFilterByType DEFLATE text/html text/css application/javascript text/javascript application/json image/svg+xml
+</IfModule>
+
+<IfModule mod_expires.c>
+ExpiresActive On
+ExpiresByType text/css "access plus 7 days"
+ExpiresByType application/javascript "access plus 7 days"
+ExpiresByType text/javascript "access plus 7 days"
+ExpiresByType image/png "access plus 30 days"
+ExpiresByType image/jpeg "access plus 30 days"
+ExpiresByType image/webp "access plus 30 days"
+ExpiresByType image/gif "access plus 30 days"
+ExpiresByType image/x-icon "access plus 30 days"
+ExpiresByType image/vnd.microsoft.icon "access plus 30 days"
+ExpiresByType image/svg+xml "access plus 30 days"
+ExpiresByType font/woff2 "access plus 30 days"
+</IfModule>
